@@ -236,12 +236,13 @@
   userAnchor: false
   description: >-
     A company as the billing system knows it — somebody we invoice — reached from its
-    CustomerAccount by BILLED_AS. currency is the one ISO 4217 code it is billed in. A billing
+    CustomerAccount by BILLED_AS. currency is the one ISO 4217 code it is billed in. Match its name
+    exactly: a near-named customer ('Acme' for 'Acme Ltd') is a different company. A billing
     customer whose account has no TRACKED_AS is a paying or owing company the CRM has never heard
     of. Its invoices are HAS_INVOICE and its subscriptions HAS_SUBSCRIPTION.
   properties:
     accountKey: "The company's registrable domain, from its billing email or website; the CustomerAccount's key."
-    name: "The name invoices are made out to."
+    name: "The name invoices are made out to. Compare it exactly: a name differing by a legal suffix, prefix or code is a different customer, never the one asked about, and no customer with the exact name means none."
     email: "Where invoices are sent."
     currency: "The ISO 4217 currency this customer is billed in."
     customerSince: { format: "yyyy-MM-dd, or an ISO 8601 timestamp whose first ten characters are the day", description: "The day billing first knew them. Compare on substring(customerSince, 0, 10) for the day." }
