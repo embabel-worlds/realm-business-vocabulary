@@ -253,11 +253,14 @@
   description: >-
     One thing a billing customer pays for on a schedule, reached by HAS_SUBSCRIPTION from a
     BillingCustomer. amount is the price per interval in major units of `currency`: total per
-    currency, never across, and never add a monthly to a yearly amount. periodEndsOn is the next
-    renewal.
+    currency, never across, and never add a monthly to a yearly amount. periodEndsOn is the LAST
+    day of the current paid period; the subscription renews the day after, when its next period
+    starts.
     The sum of a customer's active subscriptions, annualized, is what the business stands to lose
     if they leave. A subscription renews every interval, not once: its renewals inside a span of
-    time are every period end in it.
+    time are every period START in it. Periods start on the subscription's anchor each interval
+    (its start day; a day a short month lacks is that month's last, so one started on the 31st
+    renews on the 30th of a 30-day month), counted from the anchor, not from the period before.
   properties:
     accountKey: "The domain of the customer's account."
     product: "What is subscribed to."
@@ -266,7 +269,7 @@
     currency: "ISO 4217 code of `amount`."
     interval: "month or year: how long one paid period is."
     startedOn: { format: "yyyy-MM-dd, or an ISO 8601 timestamp whose first ten characters are the day", description: "The day the subscription began." }
-    periodEndsOn: { format: "yyyy-MM-dd, or an ISO 8601 timestamp whose first ten characters are the day", description: "The day the current paid period ends — the next renewal. It renews every `interval`, not once: its renewals in a span of time are every period end inside it, not only this one." }
+    periodEndsOn: { format: "yyyy-MM-dd, or an ISO 8601 timestamp whose first ten characters are the day", description: "The last day of the current paid period, inclusive. NOT the renewal: the subscription renews the day after, when its next period starts. A renewal falls on the subscription's anchor day each `interval`, clamped to a short month's last day." }
     sourceUrl: "Opens this subscription in the billing system."
 
 - name: BillingInvoice
