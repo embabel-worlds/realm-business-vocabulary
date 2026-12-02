@@ -79,7 +79,7 @@ empty: that is a finding, not a gap.
 | `SupportCase.openedOn` / `updatedOn` / `closedOn` | the customer raised it / anything last happened / it was resolved (empty while open or pending) |
 | `Opportunity.closeOn` | the expected close while open; the day it was won or lost once decided |
 | `BillingInvoice.issuedOn` / `dueOn` / `paidOn` | issued / payment due / paid (empty while unpaid) |
-| `BillingSubscription.startedOn` / `periodEndsOn` | began / the current paid period ends, which is the next renewal |
+| `BillingSubscription.startedOn` / `periodEndsOn` | began / the last day of the current paid period; it renews the day after, when the next period starts |
 | `BillingCustomer.customerSince` | billing first knew them |
 | `AccountNote.writtenOn`, `FollowUp.dueOn`, `Meeting.startsOn`, `SupportMessage.sentOn`, `PaymentAttempt.attemptedOn` | written / due / starts / sent / tried |
 
