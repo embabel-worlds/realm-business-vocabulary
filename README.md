@@ -34,7 +34,7 @@ thing. It is stated in full at the top of `types/vocabulary.yml`; in short:
 
 | | |
 |---|---|
-| `accountKey` | the customer's registrable domain, lower case. The only cross-product join key. Empty when unknown; never a name or an id. |
+| `accountKey` | the customer's registrable domain, lower case. The only cross-product join key. On the account, its support cases and its contacts; deals, notes and billing records are joined through their account (`TRACKED_AS`, `BILLED_AS`), unless a realm declares the key on its own type. Empty when unknown; never a name or an id. |
 | money | major units as a number, `currency` beside it; summed per currency, never across |
 | dates | ISO `YYYY-MM-DD`, and the BUSINESS date, not the row's creation time |
 | enumerations | exactly the listed words; a source with more states folds them in |

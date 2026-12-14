@@ -16,6 +16,12 @@
 #                one identifier every product can hold and none invented, and it is the
 #                ONLY thing that joins a CRM's account to a helpdesk's case. A child that
 #                cannot produce one for a record leaves it empty — never a name, never an id.
+#                It is declared here only on the types every product fills it on: SupportCase and
+#                AccountContact. A CRM's deals and notes and billing's records mostly hold the
+#                product's own customer id instead, and a key declared and never filled is worse
+#                than none: a query joining on it answers no rows and says nothing. They are joined
+#                through their account, by TRACKED_AS and BILLED_AS. A child whose records do carry
+#                the domain declares accountKey on its own type.
 #   money        major units (dollars, not cents) as a number, with `currency` beside it as
 #                an ISO 4217 code. A child whose source speaks cents divides.
 #   dates        ISO text, YYYY-MM-DD, and they are BUSINESS dates: when the customer opened
@@ -133,13 +139,12 @@
   userAnchor: false
   description: >-
     One note our own people wrote in the CRM about a company, a person or a deal, reached by
-    HAS_NOTE from a CrmAccount, an AccountContact or an Opportunity. writtenOn is the day it was
+    HAS_NOTE from a CrmAccount, an AccountContact or an Opportunity; that record leads to the account. writtenOn is the day it was
     written (YYYY-MM-DD); body is plain text. Notes are what sales BELIEVES about a customer.
     That is why they matter: a problem support can see and no note mentions is a problem sales
     does not know about. A company's notes are on all three, so a question about what sales knows
     reads all three edges, not only the company's.
   properties:
-    accountKey: "The domain of the account the note is about, whichever record it was written on."
     about: "account, contact or opportunity — what the note was attached to."
     body: "The note, as plain text."
     author: "Who wrote it."
@@ -149,15 +154,14 @@
 - name: Opportunity
   userAnchor: false
   description: >-
-    A deal with a company, reached from its CrmAccount by HAS_OPPORTUNITY. status is open, won or
-    lost. amount is in major units of `currency`: total per currency, never across currencies.
+    A deal with a company, reached from its CrmAccount by HAS_OPPORTUNITY; join it to other systems
+    through that account, (:CustomerAccount)-[:TRACKED_AS]->(:CrmAccount). status is open, won or lost. amount is in major units of `currency`: total per currency, never across currencies.
     closeOn is the expected close date while open and the decision date once won or lost.
     probability is a fraction, 0 to 1.
     amount x probability is the weighted pipeline; both are the CRM's own figures and are never
     recomputed here. stage is the CRM's own word for the pipeline step and differs between
     businesses; status does not, so a question about open or won deals asks status.
   properties:
-    accountKey: "The domain of the account the deal is with."
     title: "The deal's name."
     stage: "The pipeline step in the CRM's own words, e.g. 'New', 'Qualified', 'Proposition'; not a fixed list, it differs between businesses. Ask status for open, won or lost."
     status: "open, won or lost."
@@ -241,7 +245,6 @@
     customer whose account has no TRACKED_AS is a paying or owing company the CRM has never heard
     of. Its invoices are HAS_INVOICE and its subscriptions HAS_SUBSCRIPTION.
   properties:
-    accountKey: "The company's registrable domain, from its billing email or website; the CustomerAccount's key."
     name: "The name invoices are made out to. Compare it exactly: a name differing by a legal suffix, prefix or code is a different customer, never the one asked about, and no customer with the exact name means none."
     email: "Where invoices are sent."
     currency: "The ISO 4217 currency this customer is billed in."
@@ -252,7 +255,7 @@
   userAnchor: false
   description: >-
     One thing a billing customer pays for on a schedule, reached by HAS_SUBSCRIPTION from a
-    BillingCustomer. amount is the price per interval in major units of `currency`: total per
+    BillingCustomer, which BILLED_AS joins to its CustomerAccount. amount is the price per interval in major units of `currency`: total per
     currency, never across, and never add a monthly to a yearly amount. periodEndsOn is the LAST
     day of the current paid period; the subscription renews the day after, when its next period
     starts.
@@ -262,7 +265,6 @@
     (its start day; a day a short month lacks is that month's last, so one started on the 31st
     renews on the 30th of a 30-day month), counted from the anchor, not from the period before.
   properties:
-    accountKey: "The domain of the customer's account."
     product: "What is subscribed to."
     status: "active, past_due or canceled."
     amount: { type: float, currency: currency, description: "Price per `interval`, in major units. Sum per currency (and per interval), never across." }
@@ -275,7 +277,8 @@
 - name: BillingInvoice
   userAnchor: false
   description: >-
-    A bill sent to a billing customer, reached by HAS_INVOICE from a BillingCustomer.
+    A bill sent to a billing customer, reached by HAS_INVOICE from a BillingCustomer, which
+    BILLED_AS joins to its CustomerAccount.
     paymentStatus (pending, succeeded, failed) is the fact to reason from; what is still owed is
     amount - amountPaid. Money is in major units of `currency`: sum per currency, never across.
     issuedOn, dueOn and paidOn are YYYY-MM-DD.
@@ -285,7 +288,6 @@
     `MATCH (a:CustomerAccount {accountKey: 'acme.com'})-[:BILLED_AS]->(b:BillingCustomer)-[:HAS_INVOICE]->(i:BillingInvoice)
     WHERE i.paymentStatus <> 'succeeded' RETURN i.number, i.amount - i.amountPaid AS owed, i.currency, i.dueOn`.
   properties:
-    accountKey: "The domain of the customer's account."
     number: "The invoice number printed on it."
     amount: { type: float, currency: currency, description: "Total billed, in major units. Invoices can be in different currencies: sum amounts per currency (group by `currency`), never across them." }
     amountPaid: { type: float, currency: currency, description: "How much of it has been received, in major units. amount - amountPaid is what is still owed." }
@@ -320,7 +322,6 @@
     BillingInvoice.paymentStatus and treat attempts as detail. attemptedOn is the day it was tried
     (YYYY-MM-DD); amount is in major units of `currency`.
   properties:
-    accountKey: "The domain of the customer's account."
     invoiceNumber: "The invoice this was an attempt to collect."
     amount: { type: float, currency: currency, description: "Amount attempted, in major units." }
     currency: "ISO 4217 code of `amount`."
