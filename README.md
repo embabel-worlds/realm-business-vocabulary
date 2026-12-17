@@ -112,6 +112,7 @@ own joins, and uses these names so that a traversal reads the same over any prod
 | `SupportCase` | `HAS_MESSAGE` | `SupportMessage` |
 | `CustomerAccount` | `BILLED_AS` | `BillingCustomer` |
 | `BillingCustomer` | `HAS_SUBSCRIPTION` | `BillingSubscription` |
+| `BillingSubscription` | `ON_PLAN` | `BillingPlan` |
 | `BillingCustomer` | `HAS_INVOICE` | `BillingInvoice` |
 | `BillingInvoice` | `HAS_ATTEMPT` | `PaymentAttempt` |
 

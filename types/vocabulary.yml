@@ -118,6 +118,7 @@
     `MATCH (a:CustomerAccount {accountKey: 'acme.com'})-[:TRACKED_AS]->(k:CrmAccount)-[:HAS_OPPORTUNITY]->(o:Opportunity)
     WHERE o.status = 'open' RETURN o.title, o.amount, o.currency`.
   properties:
+    archived: { type: boolean, description: "True when the CRM has put this company away: hidden from its own lists, still on record. Every read reaches archived ones, so say `archived = false` to leave them out." }
     name: "The company's name as the CRM holds it. Compare it exactly: near-named companies are different records."
     website: "The company's website, as the CRM holds it. Its domain is the account's accountKey."
     sourceUrl: "Opens this account in the CRM."
@@ -129,6 +130,7 @@
     HAS_ACCOUNT_CONTACT. email, lower case, is how the same person is recognized when they file
     a support case (SupportCase.requesterEmail); accountKey is their company's domain.
   properties:
+    archived: { type: boolean, description: "True when the CRM has put this person away: hidden from its own lists, still on record. Every read reaches archived ones, so say `archived = false` to leave them out." }
     email: "Email address, lower case. How a contact is matched to a support requester."
     name: "Full name."
     jobTitle: "Their job title as the CRM holds it, free text ('VP Finance', 'IT Director'); empty when the CRM has none."
@@ -138,7 +140,9 @@
 - name: AccountNote
   userAnchor: false
   description: >-
-    One note our own people wrote in the CRM about a company, a person or a deal, reached by
+    One entry in the CRM's record of a company, a person or a deal: a note or email a person wrote, or
+    something the CRM logged itself (a stage change). `n.writtenBy = 'person'` is what our own people
+    wrote: say it wherever notes are meant. Reached by
     HAS_NOTE from a CrmAccount, an AccountContact or an Opportunity; that record leads to the account. writtenOn is the day it was
     written (YYYY-MM-DD); body is plain text. Notes are what sales BELIEVES about a customer.
     That is why they matter: a problem support can see and no note mentions is a problem sales
@@ -148,6 +152,7 @@
     about: "account, contact or opportunity — what the note was attached to."
     body: "The note, as plain text."
     author: "Who wrote it."
+    writtenBy: "person: a note or an email somebody wrote. system: what the CRM logged itself. A CRM realm fills it on every entry."
     writtenOn: { format: yyyy-MM-dd, description: "The day it was written." }
     sourceUrl: "Opens the record the note is on."
 
@@ -155,16 +160,19 @@
   userAnchor: false
   description: >-
     A deal with a company, reached from its CrmAccount by HAS_OPPORTUNITY; join it to other systems
-    through that account, (:CustomerAccount)-[:TRACKED_AS]->(:CrmAccount). status is open, won or lost. amount is in major units of `currency`: total per currency, never across currencies.
-    closeOn is the expected close date while open and the decision date once won or lost.
+    through that account, (:CustomerAccount)-[:TRACKED_AS]->(:CrmAccount). status is open, won, lost or archived. amount is in major units of `currency`: total per currency, never across currencies.
+    Archived is a deal put away without being won or lost: neither open nor decided, so a total that
+    leaves out lost deals says whether it has them. closeOn is the expected close date while open and the
+    decision date once won or lost.
     probability is a fraction, 0 to 1.
     amount x probability is the weighted pipeline; both are the CRM's own figures and are never
     recomputed here. stage is the CRM's own word for the pipeline step and differs between
     businesses; status does not, so a question about open or won deals asks status.
   properties:
     title: "The deal's name."
-    stage: "The pipeline step in the CRM's own words, e.g. 'New', 'Qualified', 'Proposition'; not a fixed list, it differs between businesses. Ask status for open, won or lost."
-    status: "open, won or lost."
+    stage: "The pipeline step in the CRM's own words, e.g. 'New', 'Qualified', 'Proposition'; not a fixed list, it differs between businesses. Ask status for open, won, lost or archived."
+    status: "open, won, lost, or archived: put away without being won or lost, so neither in the pipeline nor decided. A CRM that keeps no such deals never says it."
+    type: "opportunity, or lead: an enquiry nobody has qualified yet, which no pipeline counts although its status may read open. Empty in a CRM that does not tell them apart, and then every one is a deal."
     amount: { type: float, currency: currency, description: "Deal value in major units (dollars, not cents). Unweighted: multiply by probability for the weighted figure. Sum per currency, never across." }
     currency: "ISO 4217 code of `amount`."
     probability: { type: float, unit: fraction, description: "0 to 1: 0.65 is 65%. A fraction, not a percentage." }
@@ -180,6 +188,7 @@
     (YYYY-MM-DD). An account in trouble with a follow-up is one somebody has picked up; with none,
     nobody has.
   properties:
+    archived: { type: boolean, description: "True when the CRM has put this follow-up (one already done, where the CRM keeps those) away: hidden from its own lists, still on record. Every read reaches archived ones, so say `archived = false` to leave them out." }
     title: "What is to be done, in the words of whoever scheduled it."
     dueOn: { format: yyyy-MM-dd, description: "The day it is due." }
     ownerName: "Who on our side is to do it."
@@ -192,6 +201,7 @@
     MEETING_WITH to the CRM records of those attending. startsOn is the day it starts (YYYY-MM-DD).
     A meeting with only a person at a company reaches that person's record, not the company's.
   properties:
+    archived: { type: boolean, description: "True when the CRM has put this meeting (called off, or tidied away) away: hidden from its own lists, still on record. Every read reaches archived ones, so say `archived = false` to leave them out." }
     title: "The meeting's subject."
     startsOn: { format: yyyy-MM-dd, description: "The day it starts." }
     sourceUrl: "Opens this meeting in the calendar it is kept in."
@@ -266,7 +276,7 @@
     renews on the 30th of a 30-day month), counted from the anchor, not from the period before.
   properties:
     product: "What is subscribed to."
-    status: "active, past_due or canceled."
+    status: "active: billing now. Anything else is not: pending (starts later), terminated or canceled (ended), past_due, and what the billing system adds. A subscription is reached in every status, so say `s.status = 'active'` for what is paid for now."
     amount: { type: float, currency: currency, description: "Price per `interval`, in major units. Sum per currency (and per interval), never across." }
     currency: "ISO 4217 code of `amount`."
     interval: "month or year: how long one paid period is."
@@ -277,7 +287,7 @@
 - name: BillingInvoice
   userAnchor: false
   description: >-
-    A bill sent to a billing customer, reached by HAS_INVOICE from a BillingCustomer, which
+    An invoice of a billing customer, in every state: a bill is invoiceStatus = 'finalized'. Reached by HAS_INVOICE from a BillingCustomer, which
     BILLED_AS joins to its CustomerAccount.
     paymentStatus (pending, succeeded, failed) is the fact to reason from; what is still owed is
     amount - amountPaid. Money is in major units of `currency`: sum per currency, never across.
@@ -286,12 +296,13 @@
     and others do not. Unpaid is paymentStatus <> 'succeeded', which includes invoices not yet
     due; overdue is the due date passed with the invoice unpaid. One account's unpaid invoices:
     `MATCH (a:CustomerAccount {accountKey: 'acme.com'})-[:BILLED_AS]->(b:BillingCustomer)-[:HAS_INVOICE]->(i:BillingInvoice)
-    WHERE i.paymentStatus <> 'succeeded' RETURN i.number, i.amount - i.amountPaid AS owed, i.currency, i.dueOn`.
+    WHERE i.invoiceStatus = 'finalized' AND i.paymentStatus <> 'succeeded' RETURN i.number, i.amount - i.amountPaid AS owed, i.currency, i.dueOn`.
   properties:
     number: "The invoice number printed on it."
     amount: { type: float, currency: currency, description: "Total billed, in major units. Invoices can be in different currencies: sum amounts per currency (group by `currency`), never across them." }
     amountPaid: { type: float, currency: currency, description: "How much of it has been received, in major units. amount - amountPaid is what is still owed." }
     currency: "ISO 4217 code of the amounts."
+    invoiceStatus: "finalized: an issued bill. Anything else (draft, voided and what the billing system adds) is not one and nothing is owed on it. A billing realm fills it on every invoice, so `i.invoiceStatus = 'finalized'` belongs in any count or sum of bills."
     paymentStatus: "pending, succeeded or failed. Failed means we tried to collect and could not; pending includes invoices not yet due."
     overdue: { type: boolean, description: "True once the due date has passed with the invoice unpaid." }
     disputeLost: { type: boolean, description: "True when the customer disputed the payment with their bank and won." }
@@ -305,8 +316,8 @@
   description: >-
     What a subscription is on: a named price with a billing interval. amount is the base price
     per billing period in major units of `currency`; compare and sum per currency, never across.
-    A subscription is ON a plan; the plan is where its name and how long one billing period lasts
-    are kept.
+    A subscription is ON a plan, reached by ON_PLAN from the BillingSubscription; the plan is where its name
+    and how long one billing period lasts are kept.
   properties:
     code: "The plan's code, as subscriptions name it."
     name: "The plan's name, as people say it."
