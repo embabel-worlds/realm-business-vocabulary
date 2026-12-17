@@ -269,7 +269,7 @@
     renews on the 30th of a 30-day month), counted from the anchor, not from the period before.
   properties:
     product: "What is subscribed to."
-    status: "active, past_due or canceled."
+    status: "active: billing now. Anything else is not: pending (starts later), terminated or canceled (ended), past_due, and what the billing system adds. A subscription is reached in every status, so say `s.status = 'active'` for what is paid for now."
     amount: { type: float, currency: currency, description: "Price per `interval`, in major units. Sum per currency (and per interval), never across." }
     currency: "ISO 4217 code of `amount`."
     interval: "month or year: how long one paid period is."
@@ -280,7 +280,7 @@
 - name: BillingInvoice
   userAnchor: false
   description: >-
-    A bill sent to a billing customer, reached by HAS_INVOICE from a BillingCustomer, which
+    An invoice of a billing customer, in every state: a bill is invoiceStatus = 'finalized'. Reached by HAS_INVOICE from a BillingCustomer, which
     BILLED_AS joins to its CustomerAccount.
     paymentStatus (pending, succeeded, failed) is the fact to reason from; what is still owed is
     amount - amountPaid. Money is in major units of `currency`: sum per currency, never across.
@@ -289,12 +289,13 @@
     and others do not. Unpaid is paymentStatus <> 'succeeded', which includes invoices not yet
     due; overdue is the due date passed with the invoice unpaid. One account's unpaid invoices:
     `MATCH (a:CustomerAccount {accountKey: 'acme.com'})-[:BILLED_AS]->(b:BillingCustomer)-[:HAS_INVOICE]->(i:BillingInvoice)
-    WHERE i.paymentStatus <> 'succeeded' RETURN i.number, i.amount - i.amountPaid AS owed, i.currency, i.dueOn`.
+    WHERE i.invoiceStatus = 'finalized' AND i.paymentStatus <> 'succeeded' RETURN i.number, i.amount - i.amountPaid AS owed, i.currency, i.dueOn`.
   properties:
     number: "The invoice number printed on it."
     amount: { type: float, currency: currency, description: "Total billed, in major units. Invoices can be in different currencies: sum amounts per currency (group by `currency`), never across them." }
     amountPaid: { type: float, currency: currency, description: "How much of it has been received, in major units. amount - amountPaid is what is still owed." }
     currency: "ISO 4217 code of the amounts."
+    invoiceStatus: "finalized: an issued bill. Anything else (draft, voided and what the billing system adds) is not one and nothing is owed on it. A billing realm fills it on every invoice, so `i.invoiceStatus = 'finalized'` belongs in any count or sum of bills."
     paymentStatus: "pending, succeeded or failed. Failed means we tried to collect and could not; pending includes invoices not yet due."
     overdue: { type: boolean, description: "True once the due date has passed with the invoice unpaid." }
     disputeLost: { type: boolean, description: "True when the customer disputed the payment with their bank and won." }
