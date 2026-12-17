@@ -138,7 +138,9 @@
 - name: AccountNote
   userAnchor: false
   description: >-
-    One note our own people wrote in the CRM about a company, a person or a deal, reached by
+    One entry in the CRM's record of a company, a person or a deal: a note or email a person wrote, or
+    something the CRM logged itself (a stage change). `n.writtenBy = 'person'` is what our own people
+    wrote: say it wherever notes are meant. Reached by
     HAS_NOTE from a CrmAccount, an AccountContact or an Opportunity; that record leads to the account. writtenOn is the day it was
     written (YYYY-MM-DD); body is plain text. Notes are what sales BELIEVES about a customer.
     That is why they matter: a problem support can see and no note mentions is a problem sales
@@ -148,6 +150,7 @@
     about: "account, contact or opportunity — what the note was attached to."
     body: "The note, as plain text."
     author: "Who wrote it."
+    writtenBy: "person: a note or an email somebody wrote. system: what the CRM logged itself. A CRM realm fills it on every entry."
     writtenOn: { format: yyyy-MM-dd, description: "The day it was written." }
     sourceUrl: "Opens the record the note is on."
 
