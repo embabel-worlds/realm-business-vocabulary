@@ -118,6 +118,7 @@
     `MATCH (a:CustomerAccount {accountKey: 'acme.com'})-[:TRACKED_AS]->(k:CrmAccount)-[:HAS_OPPORTUNITY]->(o:Opportunity)
     WHERE o.status = 'open' RETURN o.title, o.amount, o.currency`.
   properties:
+    archived: { type: boolean, description: "True when the CRM has put this company away: hidden from its own lists, still on record. Every read reaches archived ones, so say `archived = false` to leave them out." }
     name: "The company's name as the CRM holds it. Compare it exactly: near-named companies are different records."
     website: "The company's website, as the CRM holds it. Its domain is the account's accountKey."
     sourceUrl: "Opens this account in the CRM."
@@ -129,6 +130,7 @@
     HAS_ACCOUNT_CONTACT. email, lower case, is how the same person is recognized when they file
     a support case (SupportCase.requesterEmail); accountKey is their company's domain.
   properties:
+    archived: { type: boolean, description: "True when the CRM has put this person away: hidden from its own lists, still on record. Every read reaches archived ones, so say `archived = false` to leave them out." }
     email: "Email address, lower case. How a contact is matched to a support requester."
     name: "Full name."
     jobTitle: "Their job title as the CRM holds it, free text ('VP Finance', 'IT Director'); empty when the CRM has none."
@@ -186,6 +188,7 @@
     (YYYY-MM-DD). An account in trouble with a follow-up is one somebody has picked up; with none,
     nobody has.
   properties:
+    archived: { type: boolean, description: "True when the CRM has put this follow-up (one already done, where the CRM keeps those) away: hidden from its own lists, still on record. Every read reaches archived ones, so say `archived = false` to leave them out." }
     title: "What is to be done, in the words of whoever scheduled it."
     dueOn: { format: yyyy-MM-dd, description: "The day it is due." }
     ownerName: "Who on our side is to do it."
@@ -198,6 +201,7 @@
     MEETING_WITH to the CRM records of those attending. startsOn is the day it starts (YYYY-MM-DD).
     A meeting with only a person at a company reaches that person's record, not the company's.
   properties:
+    archived: { type: boolean, description: "True when the CRM has put this meeting (called off, or tidied away) away: hidden from its own lists, still on record. Every read reaches archived ones, so say `archived = false` to leave them out." }
     title: "The meeting's subject."
     startsOn: { format: yyyy-MM-dd, description: "The day it starts." }
     sourceUrl: "Opens this meeting in the calendar it is kept in."
