@@ -155,16 +155,18 @@
   userAnchor: false
   description: >-
     A deal with a company, reached from its CrmAccount by HAS_OPPORTUNITY; join it to other systems
-    through that account, (:CustomerAccount)-[:TRACKED_AS]->(:CrmAccount). status is open, won or lost. amount is in major units of `currency`: total per currency, never across currencies.
-    closeOn is the expected close date while open and the decision date once won or lost.
+    through that account, (:CustomerAccount)-[:TRACKED_AS]->(:CrmAccount). status is open, won, lost or archived. amount is in major units of `currency`: total per currency, never across currencies.
+    Archived is a deal put away without being won or lost: neither open nor decided, so a total that
+    leaves out lost deals says whether it has them. closeOn is the expected close date while open and the
+    decision date once won or lost.
     probability is a fraction, 0 to 1.
     amount x probability is the weighted pipeline; both are the CRM's own figures and are never
     recomputed here. stage is the CRM's own word for the pipeline step and differs between
     businesses; status does not, so a question about open or won deals asks status.
   properties:
     title: "The deal's name."
-    stage: "The pipeline step in the CRM's own words, e.g. 'New', 'Qualified', 'Proposition'; not a fixed list, it differs between businesses. Ask status for open, won or lost."
-    status: "open, won or lost."
+    stage: "The pipeline step in the CRM's own words, e.g. 'New', 'Qualified', 'Proposition'; not a fixed list, it differs between businesses. Ask status for open, won, lost or archived."
+    status: "open, won, lost, or archived: put away without being won or lost, so neither in the pipeline nor decided. A CRM that keeps no such deals never says it."
     amount: { type: float, currency: currency, description: "Deal value in major units (dollars, not cents). Unweighted: multiply by probability for the weighted figure. Sum per currency, never across." }
     currency: "ISO 4217 code of `amount`."
     probability: { type: float, unit: fraction, description: "0 to 1: 0.65 is 65%. A fraction, not a percentage." }
