@@ -167,6 +167,7 @@
     title: "The deal's name."
     stage: "The pipeline step in the CRM's own words, e.g. 'New', 'Qualified', 'Proposition'; not a fixed list, it differs between businesses. Ask status for open, won, lost or archived."
     status: "open, won, lost, or archived: put away without being won or lost, so neither in the pipeline nor decided. A CRM that keeps no such deals never says it."
+    type: "opportunity, or lead: an enquiry nobody has qualified yet, which no pipeline counts although its status may read open. Empty in a CRM that does not tell them apart, and then every one is a deal."
     amount: { type: float, currency: currency, description: "Deal value in major units (dollars, not cents). Unweighted: multiply by probability for the weighted figure. Sum per currency, never across." }
     currency: "ISO 4217 code of `amount`."
     probability: { type: float, unit: fraction, description: "0 to 1: 0.65 is 65%. A fraction, not a percentage." }
@@ -307,8 +308,8 @@
   description: >-
     What a subscription is on: a named price with a billing interval. amount is the base price
     per billing period in major units of `currency`; compare and sum per currency, never across.
-    A subscription is ON a plan; the plan is where its name and how long one billing period lasts
-    are kept.
+    A subscription is ON a plan, reached by ON_PLAN from the BillingSubscription; the plan is where its name
+    and how long one billing period lasts are kept.
   properties:
     code: "The plan's code, as subscriptions name it."
     name: "The plan's name, as people say it."
